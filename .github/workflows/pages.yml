@@ -1,0 +1,94 @@
+# Publishes the web installer (site/) to GitHub Pages: every tagged release, taken from its GitHub Release, plus a development build of main.
+# In the repository settings, set Pages -> Source to "GitHub Actions".
+name: Web installer
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: version
+        run: echo "version=$(sed -n 's/.*BRIDGE_VERSION_STRING "\(.*\)"/\1/p' main/Version.h)" >> "$GITHUB_OUTPUT"
+
+      - uses: ./.github/actions/build-firmware
+        with:
+          version: ${{ steps.version.outputs.version }}-dev
+          commit: ${{ github.sha }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dev-firmware
+          path: fw
+
+  assemble:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: dev-firmware
+          path: _site/firmware/dev
+
+      - name: Add the tagged releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          cp site/* _site/
+
+          gh release list --limit 100 --json tagName,publishedAt,isPrerelease > releases-raw.json
+          echo '[]' > releases.json
+          for tag in $(jq -r '.[].tagName' releases-raw.json); do
+            dir="_site/firmware/$tag"
+            mkdir -p "$dir"
+            # a release without a manifest is not one of ours (or predates the installer): leave it out
+            if gh release download "$tag" --dir "$dir" --pattern '*.bin' --pattern manifest.json && [ -f "$dir/manifest.json" ]; then
+              jq --arg tag "$tag" --arg repo "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" --slurpfile raw releases-raw.json '
+                . + [ $raw[0][] | select(.tagName == $tag) | {
+                  id: .tagName, path: .tagName, prerelease: .isPrerelease,
+                  label: (.tagName + (if .isPrerelease then " (pre-release)" else "" end) + ", " + .publishedAt[0:10]),
+                  url: ($repo + "/releases/tag/" + .tagName) } ]' releases.json > releases.tmp
+              mv releases.tmp releases.json
+            else
+              rm -rf "$dir"
+            fi
+          done
+
+          # newest release first (gh lists them that way), then the development build
+          jq --arg sha "${GITHUB_SHA::7}" \
+            '{releases: (. + [{id: "dev", path: "dev", prerelease: true, label: ("Development build of main (" + $sha + ")"), url: null}])}' \
+            releases.json > _site/firmware/releases.json
+          cat _site/firmware/releases.json
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: assemble
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

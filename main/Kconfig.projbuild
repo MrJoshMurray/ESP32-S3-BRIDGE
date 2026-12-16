@@ -1,0 +1,98 @@
+menu "MMDVM_HS bridge"
+
+    menu "Modem (MMDVM_HS hat)"
+        config BRIDGE_MODEM_TX_GPIO
+            int "UART TX to the modem (header pin 8)"
+            default 5
+        config BRIDGE_MODEM_RX_GPIO
+            int "UART RX from the modem (header pin 10)"
+            default 6
+        config BRIDGE_MODEM_BAUD
+            int "Modem UART speed"
+            default 115200
+        config BRIDGE_MODEM_BOOT0_GPIO
+            int "STM32 BOOT0 (header pin 38)"
+            default 7
+        config BRIDGE_MODEM_NRST_GPIO
+            int "STM32 NRST (header pin 40)"
+            default 8
+        config BRIDGE_RESET_MODEM_AT_BOOT
+            bool "Pulse the modem's NRST at power on"
+            default y
+    endmenu
+
+    menu "Hosts"
+        config BRIDGE_USB_PID
+            hex "USB product ID (Espressif VID 0x303A)"
+            default 0x4001
+    endmenu
+
+    menu "Bluetooth LE"
+        config BRIDGE_BLE_ENABLE
+            bool "Bluetooth LE serial link (Nordic UART Service)"
+            default y
+
+        config BRIDGE_BLE_NAME
+            string "Advertised name (the last 4 hex digits of the MAC are added)"
+            default "MMDVM-HS"
+            depends on BRIDGE_BLE_ENABLE
+
+        choice BRIDGE_BLE_SECURITY
+            prompt "Pairing"
+            default BRIDGE_BLE_SECURITY_STATIC
+            depends on BRIDGE_BLE_ENABLE
+            help
+                The link keys a transmitter, so by default a client must pair (with MITM protection)
+                before its writes reach the modem. The passkey is also shown on the OLED while pairing.
+
+            config BRIDGE_BLE_SECURITY_STATIC
+                bool "Fixed passkey"
+            config BRIDGE_BLE_SECURITY_RANDOM
+                bool "Random passkey, shown on the OLED (needs the display)"
+            config BRIDGE_BLE_SECURITY_NONE
+                bool "None: anyone in range can use the modem"
+        endchoice
+
+        config BRIDGE_BLE_PASSKEY
+            int "Fixed passkey (6 digits)"
+            range 0 999999
+            default 123456
+            depends on BRIDGE_BLE_SECURITY_STATIC
+
+        config BRIDGE_BOOT_BUTTON_GPIO
+            int "Button that clears the Bluetooth bonds when held for 5 s (-1 = none)"
+            default 0
+            depends on BRIDGE_BLE_ENABLE
+    endmenu
+
+    menu "OLED"
+        config BRIDGE_DISPLAY_ENABLE
+            bool "128x64 I2C OLED on the hat"
+            default y
+        config BRIDGE_DISPLAY_SH1106
+            bool "SH1106 controller (otherwise SSD1306)"
+            default n
+            depends on BRIDGE_DISPLAY_ENABLE
+        config BRIDGE_DISPLAY_ROTATE
+            bool "Rotate 180 degrees"
+            default n
+            depends on BRIDGE_DISPLAY_ENABLE
+        config BRIDGE_DISPLAY_SDA_GPIO
+            int "SDA (header pin 3)"
+            default 2
+            depends on BRIDGE_DISPLAY_ENABLE
+        config BRIDGE_DISPLAY_SCL_GPIO
+            int "SCL (header pin 5)"
+            default 4
+            depends on BRIDGE_DISPLAY_ENABLE
+        config BRIDGE_DISPLAY_ADDRESS
+            hex "I2C address"
+            default 0x3C
+            depends on BRIDGE_DISPLAY_ENABLE
+        config BRIDGE_DISPLAY_I2C_HZ
+            int "I2C clock (Hz)"
+            default 400000
+            depends on BRIDGE_DISPLAY_ENABLE
+    endmenu
+
+endmenu

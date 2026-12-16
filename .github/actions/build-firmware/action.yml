@@ -1,0 +1,36 @@
+# Builds the firmware with ESP-IDF and leaves, in fw/, every image to flash (bootloader, partition table, app) plus a manifest.json that
+# says at which offset each goes. The NVS partition is not among them, so installing an update leaves the settings alone.
+name: Build firmware
+description: Build with ESP-IDF and collect the images and a manifest in fw/
+
+inputs:
+  version:
+    description: Shown on the web installer (a tag such as v1.0, or the version from Version.h for a development build)
+    required: true
+  commit:
+    description: The commit the build is from
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: espressif/esp-idf-ci-action@v1
+      with:
+        esp_idf_version: v5.4
+        target: esp32s3
+        path: .
+
+    - shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        COMMIT: ${{ inputs.commit }}
+      run: |
+        set -eu
+        mkdir -p fw
+        jq -r '.flash_files | to_entries[] | .value' build/flasher_args.json | while read -r f; do
+          cp "build/$f" "fw/$(basename "$f")"
+        done
+        jq --arg version "$VERSION" --arg commit "${COMMIT::7}" \
+          '{version: $version, commit: $commit, files: [.flash_files | to_entries[] | {offset: .key, path: (.value | split("/") | last)}]}' \
+          build/flasher_args.json > fw/manifest.json
+        cat fw/manifest.json

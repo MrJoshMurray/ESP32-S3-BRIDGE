@@ -1,0 +1,6 @@
+// Bridge firmware version: in the USB product string and bcdDevice, and on the OLED at power on.
+#pragma once
+
+#define BRIDGE_VERSION_MAJOR 1
+#define BRIDGE_VERSION_MINOR 0
+#define BRIDGE_VERSION_STRING "1.0"

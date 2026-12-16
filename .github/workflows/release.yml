@@ -1,0 +1,41 @@
+# Push a tag such as v1.0 to publish a release: the firmware is built, attached to a GitHub Release, and the web installer is refreshed so
+# it lists the new version. Bump BRIDGE_VERSION_STRING in main/Version.h to match the tag first.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write   # creating the release
+  actions: write    # starting the Pages workflow
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag against the firmware's version
+        run: |
+          V=$(sed -n 's/.*BRIDGE_VERSION_STRING "\(.*\)"/\1/p' main/Version.h)
+          if [ "${GITHUB_REF_NAME#v}" != "$V" ]; then
+            echo "::warning::The tag is ${GITHUB_REF_NAME} but main/Version.h says ${V}"
+          fi
+
+      - uses: ./.github/actions/build-firmware
+        with:
+          version: ${{ github.ref_name }}
+          commit: ${{ github.sha }}
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: fw/*
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}   # v1.1-rc1 is a pre-release
+
+      # A tag cannot deploy to the github-pages environment (it only accepts the default branch), so ask the Pages workflow to run on main.
+      - name: Refresh the web installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref "${{ github.event.repository.default_branch }}"

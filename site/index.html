@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ESP32-S3-BRIDGE</title>
+  <script>
+    // follow the system light/dark setting
+    const dark = matchMedia("(prefers-color-scheme: dark)");
+    const theme = () => document.documentElement.setAttribute("data-bs-theme", dark.matches ? "dark" : "light");
+    theme();
+    dark.addEventListener("change", theme);
+  </script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav class="navbar navbar-dark bg-dark">
+  <div class="container">
+    <span class="navbar-brand mb-0 fw-semibold">ESP32-S3-BRIDGE</span>
+  </div>
+</nav>
+
+<main class="container my-4">
+  <div id="unsupported" class="alert alert-warning" hidden>This browser has no Web Serial. Use Chrome or Edge on a computer.</div>
+
+  <p>ESP32-S3-BRIDGE is the firmware for the MMDVM_HS_HAT_BLUETOOTH board that allows it to drive an MMDVM style hat over BLE or USB. In addition to MMDVM, it can also drive a KISS modem.</p>
+  <p>This page installs and updates the bridge's firmware, changes its settings, and flashes firmware onto the hat's modem, all over USB.</p>
+
+  <div id="connection" class="alert alert-danger d-flex flex-wrap align-items-center justify-content-between gap-2" role="status">
+    <span id="connection-text"><strong>Disconnected.</strong> Connect the board to this computer via USB, press Connect, and select your board from the list.</span>
+    <button id="connect" class="btn btn-primary">Connect</button>
+  </div>
+
+  <ul class="nav nav-tabs" role="tablist">
+    <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-fw" type="button" role="tab">Firmware</button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-settings" type="button" role="tab">Settings</button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-modem" type="button" role="tab">Hat</button></li>
+  </ul>
+
+  <div id="tabs" class="tab-content border border-top-0 rounded-bottom p-4 bg-body">
+
+    <!-- Firmware -->
+    <div class="tab-pane fade show active" id="tab-fw" role="tabpanel">
+      <h5>Install or update the bridge firmware</h5>
+      <div class="row mb-3 align-items-center">
+        <label class="col-sm-4 col-form-label" for="fw-release">Version</label>
+        <div class="col-sm-8">
+          <select id="fw-release" class="form-select" disabled><option>Looking for the firmware...</option></select>
+          <div id="fw-release-note" class="form-text"></div>
+        </div>
+      </div>
+      <p>An update keeps the settings and Bluetooth pairings. A board that has never had this firmware needs <strong>BOOT</strong> held while it is plugged in; then press Connect and pick it.</p>
+      <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" id="fw-erase">
+        <label class="form-check-label" for="fw-erase">Erase all flash first (also deletes the settings and pairings)</label>
+      </div>
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <button id="fw-flash" class="btn btn-primary">Install / update</button>
+        <button id="fw-pick" class="btn btn-outline-secondary" hidden>Select the board in update mode</button>
+      </div>
+      <div class="progress mb-2" hidden id="fw-progress-box"><div id="fw-progress" class="progress-bar" style="width: 0%"></div></div>
+      <pre id="fw-log" class="log" aria-live="polite"></pre>
+    </div>
+
+    <!-- Settings -->
+    <div class="tab-pane fade" id="tab-settings" role="tabpanel">
+      <h5>Settings</h5>
+      <p class="text-body-secondary">Only reachable while nothing owns the modem: stop MMDVMHost (or any KISS program), and disconnect Bluetooth, first.</p>
+
+      <div class="row mb-3 align-items-center">
+        <label class="col-sm-4 col-form-label" for="s-baud">Modem baud rate</label>
+        <div class="col-sm-8"><input id="s-baud" class="form-control" inputmode="numeric" placeholder="115200"></div>
+      </div>
+      <div class="row mb-3 align-items-center">
+        <label class="col-sm-4 col-form-label" for="s-pairing">Bluetooth pairing</label>
+        <div class="col-sm-8">
+          <select id="s-pairing" class="form-select">
+            <option value="fixed">Fixed passkey</option>
+            <option value="random">Random passkey (shown on the OLED)</option>
+            <option value="none">None (anyone in range can use the modem)</option>
+          </select>
+        </div>
+      </div>
+      <div class="row mb-3 align-items-center">
+        <label class="col-sm-4 col-form-label" for="s-passkey">Bluetooth passkey</label>
+        <div class="col-sm-8"><input id="s-passkey" class="form-control" inputmode="numeric" maxlength="6" placeholder="123456"></div>
+      </div>
+      <div class="row mb-3 align-items-center">
+        <label class="col-sm-4 col-form-label" for="s-name">Bluetooth name</label>
+        <div class="col-sm-8"><input id="s-name" class="form-control" maxlength="20" placeholder="MMDVM-HS"></div>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2 mb-4">
+        <button id="set-apply" class="btn btn-primary">Apply</button>
+        <button id="set-read" class="btn btn-outline-secondary">Read from board</button>
+        <button id="set-reboot" class="btn btn-outline-secondary">Reboot</button>
+        <button id="set-clearbonds" class="btn btn-outline-secondary">Forget paired devices</button>
+        <button id="set-factory" class="btn btn-outline-danger">Factory defaults</button>
+      </div>
+
+      <form id="set-form" class="input-group mb-3">
+        <input id="set-command" class="form-control" placeholder="Console command, for example help" autocomplete="off">
+        <button id="set-send" class="btn btn-outline-secondary" type="submit">Send</button>
+      </form>
+      <pre id="set-log" class="log" aria-live="polite"></pre>
+    </div>
+
+    <!-- Modem -->
+    <div class="tab-pane fade" id="tab-modem" role="tabpanel">
+      <h5>Flash the hat</h5>
+      <p>Writes a firmware <code>.bin</code> to the STM32 on the hat, through the bridge, at the start of its flash (0x08000000). Stop any host that is using the modem first.</p>
+      <div class="input-group mb-3">
+        <input type="file" id="modem-file" class="form-control" accept=".bin">
+        <button id="modem-flash" class="btn btn-primary">Flash</button>
+      </div>
+      <div class="progress mb-2" hidden id="modem-progress-box"><div id="modem-progress" class="progress-bar" style="width: 0%"></div></div>
+      <pre id="modem-log" class="log" aria-live="polite"></pre>
+    </div>
+  </div>
+</main>
+
+<footer class="container text-body-secondary small pb-4">
+  Nothing is uploaded: the page talks to the board from your browser over Web Serial (Chrome or Edge). On Linux you need permission to use <code>/dev/ttyACM*</code>.
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+<script type="module" src="main.js"></script>
+</body>
+</html>
