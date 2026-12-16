@@ -24,6 +24,7 @@ const NEEDS = {
   firmware: ["bridge", "rom"],
   settings: ["bridge"],
   modem: ["bridge", "rp2350"],
+  test: ["bridge"],
 };
 
 function refreshUi() {
@@ -43,6 +44,7 @@ function refreshUi() {
   $("fw-release").disabled = busy || releases.length === 0;
   for (const id of ["set-apply", "set-read", "set-reboot", "set-clearbonds", "set-factory", "set-command", "set-send", "s-baud", "s-passkey", "s-pairing", "s-name"])
     $(id).disabled = !allowed("settings");
+  $("test-run").disabled = !allowed("test");
   $("modem-flash").disabled = !allowed("modem") || !$("modem-file").files.length;
   $("modem-file").disabled = !allowed("modem");
 }
@@ -424,6 +426,55 @@ $("modem-flash").addEventListener("click", () =>
       await normal.close();
     } catch {
       /* ignore */
+    }
+  }),
+);
+
+// ---- loopback test -----------------------------------------------------------------------------------------------------------------------------------
+// With a jumper between the modem UART's TX and RX, what the bridge sends to the modem comes straight back. A host owns the modem once it sends a
+// frame starting 0xE0 (MMDVM) or 0xC0 (KISS), so the test frames start that way. Closing the port afterwards releases the modem again.
+const testLog = logger($("test-log"));
+const hex = (bytes) => [...bytes].map((b) => b.toString(16).padStart(2, "0")).join(" ");
+
+function testFrame(kind) {
+  const random = crypto.getRandomValues(new Uint8Array(60));
+  // MMDVM: start, length (64), command, 61 bytes.  KISS: FEND, command, 60 bytes, FEND.
+  return kind === "MMDVM" ? Uint8Array.from([0xe0, 64, 0x00, ...random, 0x00]) : Uint8Array.from([0xc0, 0x00, ...random, 0xc0]);
+}
+
+async function loopback(kind) {
+  const frame = testFrame(kind);
+  return withLink({ baudRate: 115200 }, async (link) => {
+    await sleep(200);
+    link.drain();
+    await link.write(frame);
+    let back;
+    try {
+      back = await link.readExact(frame.length, 1500);
+    } catch (error) {
+      if (error.name !== "SerialTimeout") throw error;
+      return `${kind}: nothing came back.`;
+    }
+    const same = back.every((byte, i) => byte === frame[i]);
+    return same ? `${kind}: ${frame.length} bytes came back unchanged.` : `${kind}: the bytes differ.\n  sent ${hex(frame)}\n  got  ${hex(back)}`;
+  });
+}
+
+$("test-run").addEventListener("click", () =>
+  task(async () => {
+    testLog("Running...");
+    try {
+      const results = [await loopback("MMDVM"), await loopback("KISS")];
+      for (const line of results) testLog(line);
+      if (results.every((line) => line.includes("unchanged"))) {
+        testLog("Passed: the modem UART, the bridge and the USB link work.");
+      } else if (results.every((line) => line.includes("nothing came back"))) {
+        testLog("Failed. Check that the hat is removed and the jumper joins header pins 8 and 10 (GPIO5 and GPIO6). Also stop any host that has the modem (MMDVMHost, a KISS program, or a phone on Bluetooth): it would drop this test's data.");
+      } else {
+        testLog("Failed.");
+      }
+    } catch (error) {
+      testLog(errorText(error));
     }
   }),
 );

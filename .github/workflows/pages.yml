@@ -1,25 +1,17 @@
-# Publishes the web installer (site/) to GitHub Pages: every tagged release, taken from its GitHub Release, plus a development build of main.
+# Publishes the web installer (site/) to GitHub Pages with every tagged release, taken from its GitHub Release. Only tagged releases are offered.
 # In the repository settings, set Pages -> Source to "GitHub Actions".
 name: Web installer
 
-# Only what ends up on the site (the page, or the firmware in the development build) triggers a rebuild; the README does not.
+# Only a change to the page (or to these workflows) republishes it; the README and the firmware do not. A new release republishes it too, from release.yml.
 on:
   push:
     branches: [main]
     paths:
       - 'site/**'
-      - 'main/**'
-      - 'CMakeLists.txt'
-      - 'sdkconfig.defaults'
-      - 'dependencies.lock'
       - '.github/**'
   pull_request:
     paths:
       - 'site/**'
-      - 'main/**'
-      - 'CMakeLists.txt'
-      - 'sdkconfig.defaults'
-      - 'dependencies.lock'
       - '.github/**'
   workflow_dispatch:
 
@@ -33,40 +25,17 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - id: version
-        run: echo "version=$(sed -n 's/.*BRIDGE_VERSION_STRING "\(.*\)"/\1/p' main/Version.h)" >> "$GITHUB_OUTPUT"
-
-      - uses: ./.github/actions/build-firmware
-        with:
-          version: ${{ steps.version.outputs.version }}-dev
-          commit: ${{ github.sha }}
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dev-firmware
-          path: fw
-
   assemble:
-    needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/download-artifact@v4
-        with:
-          name: dev-firmware
-          path: _site/firmware/dev
 
       - name: Add the tagged releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
+          mkdir -p _site/firmware
           cp site/* _site/
 
           gh release list --limit 100 --json tagName,publishedAt,isPrerelease > releases-raw.json
@@ -87,10 +56,8 @@ jobs:
             fi
           done
 
-          # newest release first (gh lists them that way), then the development build
-          jq --arg sha "${GITHUB_SHA::7}" \
-            '{releases: (. + [{id: "dev", path: "dev", prerelease: true, label: ("Development build of main (" + $sha + ")"), url: null}])}' \
-            releases.json > _site/firmware/releases.json
+          # newest release first (gh lists them that way)
+          jq '{releases: .}' releases.json > _site/firmware/releases.json
           cat _site/firmware/releases.json
 
       - uses: actions/upload-pages-artifact@v3
