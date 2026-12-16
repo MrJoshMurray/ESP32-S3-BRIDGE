@@ -2,10 +2,25 @@
 # In the repository settings, set Pages -> Source to "GitHub Actions".
 name: Web installer
 
+# Only what ends up on the site (the page, or the firmware in the development build) triggers a rebuild; the README does not.
 on:
   push:
     branches: [main]
+    paths:
+      - 'site/**'
+      - 'main/**'
+      - 'CMakeLists.txt'
+      - 'sdkconfig.defaults'
+      - 'dependencies.lock'
+      - '.github/**'
   pull_request:
+    paths:
+      - 'site/**'
+      - 'main/**'
+      - 'CMakeLists.txt'
+      - 'sdkconfig.defaults'
+      - 'dependencies.lock'
+      - '.github/**'
   workflow_dispatch:
 
 permissions:
