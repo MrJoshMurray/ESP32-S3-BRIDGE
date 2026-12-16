@@ -1,4 +1,4 @@
-menu "MMDVM_HS bridge"
+menu "ESP32-S3-BRIDGE"
 
     menu "Modem (MMDVM_HS hat)"
         config BRIDGE_MODEM_TX_GPIO
@@ -34,7 +34,7 @@ menu "MMDVM_HS bridge"
 
         config BRIDGE_BLE_NAME
             string "Advertised name (the last 4 hex digits of the MAC are added)"
-            default "MMDVM-HS"
+            default "ESP32-S3-BRIDGE"
             depends on BRIDGE_BLE_ENABLE
 
         choice BRIDGE_BLE_SECURITY

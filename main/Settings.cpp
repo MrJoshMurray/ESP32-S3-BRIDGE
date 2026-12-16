@@ -39,7 +39,7 @@ static void defaults(Settings& s)
 #if defined(CONFIG_BRIDGE_BLE_NAME)
 	::snprintf(s.bleName, sizeof(s.bleName), "%s", CONFIG_BRIDGE_BLE_NAME);
 #else
-	::snprintf(s.bleName, sizeof(s.bleName), "MMDVM-HS");
+	::snprintf(s.bleName, sizeof(s.bleName), "ESP32-S3-BRIDGE");
 #endif
 }
 

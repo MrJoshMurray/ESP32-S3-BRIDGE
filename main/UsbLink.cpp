@@ -35,10 +35,10 @@ static char s_serial[13];
 
 static const char* s_strings[] = {
 	"\x09\x04",                                         // 0: English (0x0409)
-	"MMDVM Project",                                    // 1: manufacturer
-	"ESP32-S3 MMDVM_HS Bridge v" BRIDGE_VERSION_STRING, // 2: product
+	"ESP32-S3-BRIDGE",                                  // 1: manufacturer
+	"ESP32-S3-BRIDGE",                                  // 2: product (no version: it is in the by-id name, which should stay stable)
 	s_serial,                                           // 3: serial number
-	"MMDVM modem",                                      // 4: the CDC interface
+	"ESP32-S3-BRIDGE",                                  // 4: the CDC interface
 };
 
 static void onRx(int itf, cdcacm_event_t* event)

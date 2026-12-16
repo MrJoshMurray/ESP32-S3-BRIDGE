@@ -24,11 +24,11 @@ version of the RP2350 bridge in `MMDVM-Project/MMDVM_HS_HAT_BLUETOOTH` and keeps
 | 3  | GPIO12 | I2C SDA (OLED) |
 | 5  | GPIO10 | I2C SCL (OLED) |
 
-These are the GPIO numbers on the SuperMini's own silkscreen. (The carrier's KiCad footprint labels most pads wrongly, so go by the table, not the schematic symbol.) Logs are on UART0 (GPIO43/44). Pins and defaults are in `idf.py menuconfig` → **MMDVM_HS bridge**.
+These are the GPIO numbers on the SuperMini's own silkscreen. (The carrier's KiCad footprint labels most pads wrongly, so go by the table, not the schematic symbol.) Logs are on UART0 (GPIO43/44). Pins and defaults are in `idf.py menuconfig` → **ESP32-S3-BRIDGE**.
 
 ## Bluetooth
 
-Advertises as `MMDVM-HS-xxxx` (last 4 hex digits of the MAC). Service `6E400001-B5A3-F393-E0A9-E50E24DCCA9E`,
+Advertises as `ESP32-S3-BRIDGE-xxxx` (last 4 hex digits of the MAC). Service `6E400001-B5A3-F393-E0A9-E50E24DCCA9E`,
 RX `…0002` (write), TX `…0003` (notify). On Linux, [ble-serial](https://github.com/Jakeler/ble-serial) makes
 a pty for MMDVMHost.
 

@@ -100,7 +100,7 @@ static void command(Link link, char* line)
 		reply(link, "reboot       needed for passkey, pairing and name; baud applies at once");
 		reply(link, "version");
 	} else if (::strcmp(cmd, "version") == 0) {
-		reply(link, "MMDVM_HS bridge v%s", BRIDGE_VERSION_STRING);
+		reply(link, "ESP32-S3-BRIDGE v%s", BRIDGE_VERSION_STRING);
 	} else if (::strcmp(cmd, "get") == 0) {
 		if (words[1] == nullptr) {
 			showSetting(link, "baud");

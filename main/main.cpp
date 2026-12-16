@@ -20,7 +20,7 @@ static const char* TAG = "main";
 
 extern "C" void app_main(void)
 {
-	ESP_LOGI(TAG, "MMDVM_HS bridge v%s", BRIDGE_VERSION_STRING);
+	ESP_LOGI(TAG, "ESP32-S3-BRIDGE v%s", BRIDGE_VERSION_STRING);
 
 	esp_err_t err = ::nvs_flash_init();   // the Bluetooth bonds
 	if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
