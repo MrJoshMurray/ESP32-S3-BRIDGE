@@ -3,10 +3,10 @@ menu "MMDVM_HS bridge"
     menu "Modem (MMDVM_HS hat)"
         config BRIDGE_MODEM_TX_GPIO
             int "UART TX to the modem (header pin 8)"
-            default 5
+            default 9
         config BRIDGE_MODEM_RX_GPIO
             int "UART RX from the modem (header pin 10)"
-            default 6
+            default 8
         config BRIDGE_MODEM_BAUD
             int "Modem UART speed"
             default 115200
@@ -15,7 +15,7 @@ menu "MMDVM_HS bridge"
             default 7
         config BRIDGE_MODEM_NRST_GPIO
             int "STM32 NRST (header pin 40)"
-            default 8
+            default 6
         config BRIDGE_RESET_MODEM_AT_BOOT
             bool "Pulse the modem's NRST at power on"
             default y
@@ -79,11 +79,11 @@ menu "MMDVM_HS bridge"
             depends on BRIDGE_DISPLAY_ENABLE
         config BRIDGE_DISPLAY_SDA_GPIO
             int "SDA (header pin 3)"
-            default 2
+            default 12
             depends on BRIDGE_DISPLAY_ENABLE
         config BRIDGE_DISPLAY_SCL_GPIO
             int "SCL (header pin 5)"
-            default 4
+            default 10
             depends on BRIDGE_DISPLAY_ENABLE
         config BRIDGE_DISPLAY_ADDRESS
             hex "I2C address"

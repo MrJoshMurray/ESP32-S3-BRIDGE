@@ -273,7 +273,7 @@ $("fw-flash").addEventListener("click", () =>
       setBar("fw-progress", 1);
       fwLog("Restarting the board.");
       await loader.after("hard_reset");
-      fwLog("Finished. The board reconnects here in a moment.");
+      fwLog("Finished. The board reconnects here in a moment. If it does not, unplug it and plug it back in.");
     } catch (error) {
       fwLog(errorText(error));
     }
@@ -469,7 +469,7 @@ $("test-run").addEventListener("click", () =>
       if (results.every((line) => line.includes("unchanged"))) {
         testLog("Passed: the modem UART, the bridge and the USB link work.");
       } else if (results.every((line) => line.includes("nothing came back"))) {
-        testLog("Failed. Check that the hat is removed and the jumper joins header pins 8 and 10 (GPIO5 and GPIO6). Also stop any host that has the modem (MMDVMHost, a KISS program, or a phone on Bluetooth): it would drop this test's data.");
+        testLog("Failed. Check that the hat is removed and the jumper joins header pins 8 and 10 (GPIO9 and GPIO8, the pads marked 8 and 9). Also stop any host that has the modem (MMDVMHost, a KISS program, or a phone on Bluetooth): it would drop this test's data.");
       } else {
         testLog("Failed.");
       }

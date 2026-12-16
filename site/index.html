@@ -61,6 +61,7 @@
         <button id="fw-flash" class="btn btn-primary">Install / update</button>
         <button id="fw-pick" class="btn btn-outline-secondary" hidden>Select the board in update mode</button>
       </div>
+      <p class="text-body-secondary small">After flashing, the board should restart by itself. If it doesn't show up again, unplug it and plug it back in.</p>
       <div class="progress mb-2" hidden id="fw-progress-box"><div id="fw-progress" class="progress-bar" style="width: 0%"></div></div>
       <pre id="fw-log" class="log" aria-live="polite"></pre>
     </div>
@@ -123,7 +124,7 @@
     <!-- Test -->
     <div class="tab-pane fade" id="tab-test" role="tabpanel">
       <h5>Loopback test</h5>
-      <p>Checks the bridge's modem UART without a modem. <strong>Remove the hat</strong>, then put a jumper between header pins 8 and 10 (GPIO5 and GPIO6). The test sends a frame of random bytes and checks that the same bytes come back, once as an MMDVM frame and once as a KISS frame.</p>
+      <p>Checks the bridge's modem UART without a modem. <strong>Remove the hat</strong>, then put a jumper between header pins 8 and 10 (GPIO9 and GPIO8, the pads silkscreened 8 and 9 on the SuperMini). The test sends a frame of random bytes and checks that the same bytes come back, once as an MMDVM frame and once as a KISS frame.</p>
       <button id="test-run" class="btn btn-primary mb-3">Run loopback test</button>
       <pre id="test-log" class="log" aria-live="polite"></pre>
     </div>

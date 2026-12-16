@@ -17,14 +17,14 @@ version of the RP2350 bridge in `MMDVM-Project/MMDVM_HS_HAT_BLUETOOTH` and keeps
 
 | Pi header pin | ESP32-S3 | Use |
 |--------------:|----------|-----|
-| 8  | GPIO5 | UART1 TX to the modem |
-| 10 | GPIO6 | UART1 RX from the modem |
+| 8  | GPIO9 | UART1 TX to the modem |
+| 10 | GPIO8 | UART1 RX from the modem |
 | 38 | GPIO7 | STM32 BOOT0 |
-| 40 | GPIO8 | STM32 NRST |
-| 3  | GPIO2 | I2C SDA (OLED) |
-| 5  | GPIO4 | I2C SCL (OLED) |
+| 40 | GPIO6 | STM32 NRST |
+| 3  | GPIO12 | I2C SDA (OLED) |
+| 5  | GPIO10 | I2C SCL (OLED) |
 
-Logs are on UART0 (GPIO43/44). Pins and defaults are in `idf.py menuconfig` → **MMDVM_HS bridge**.
+These are the GPIO numbers on the SuperMini's own silkscreen. (The carrier's KiCad footprint labels most pads wrongly, so go by the table, not the schematic symbol.) Logs are on UART0 (GPIO43/44). Pins and defaults are in `idf.py menuconfig` → **MMDVM_HS bridge**.
 
 ## Bluetooth
 
