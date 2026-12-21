@@ -42,7 +42,7 @@ function refreshUi() {
   $("fw-flash").disabled = !allowed("firmware") || !manifest;
   $("fw-erase").disabled = !allowed("firmware");
   $("fw-release").disabled = busy || releases.length === 0;
-  for (const id of ["set-apply", "set-read", "set-reboot", "set-clearbonds", "set-factory", "set-command", "set-send", "s-baud", "s-passkey", "s-pairing", "s-name"])
+  for (const id of ["set-apply", "set-read", "set-reboot", "set-clearbonds", "set-factory", "set-command", "set-send", "s-baud", "s-passkey", "s-pairing", "s-name", "s-rotate"])
     $(id).disabled = !allowed("settings");
   $("test-run").disabled = !allowed("test");
   $("modem-flash").disabled = !allowed("modem") || !$("modem-file").files.length;
@@ -290,7 +290,7 @@ $("fw-flash").addEventListener("click", () =>
 // ---- settings ----------------------------------------------------------------------------------------------------------------------------------------
 const setLog = logger($("set-log"));
 let shown = {};
-const fields = { baud: $("s-baud"), passkey: $("s-passkey"), pairing: $("s-pairing"), name: $("s-name") };
+const fields = { baud: $("s-baud"), passkey: $("s-passkey"), pairing: $("s-pairing"), name: $("s-name"), rotate: $("s-rotate") };
 
 async function settingsRead() {
   const values = await withLink({ baudRate: 115200 }, async (link) => {
@@ -326,7 +326,7 @@ $("set-apply").addEventListener("click", () =>
           changed++;
           setLog(`${key} set${key === "passkey" ? "" : " to " + value}.`);
         }
-        setLog(changed === 0 ? "Nothing to change." : "Saved. The baud rate applies at once; the rest after a reboot.");
+        setLog(changed === 0 ? "Nothing to change." : "Saved. The baud rate and display rotation apply at once; the rest after a reboot.");
       });
     } catch (error) {
       setLog(errorText(error));

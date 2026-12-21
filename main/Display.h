@@ -22,7 +22,9 @@ struct DisplayInfo {
 
 DisplayInfo displayBlank();
 
-bool displayInit();
+// rotate180 turns the picture upside down, for a hat mounted the other way up. Changeable at any time.
+bool displayInit(bool rotate180);
+void displaySetRotate(bool rotate180);
 
 // The normal screen (idle or the current call), from the QSO information.
 void displayUpdate(const DisplayInfo& info);

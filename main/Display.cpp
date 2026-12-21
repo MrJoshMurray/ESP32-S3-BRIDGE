@@ -21,11 +21,6 @@ static const bool SH1106 = true;
 #else
 static const bool SH1106 = false;
 #endif
-#if defined(CONFIG_BRIDGE_DISPLAY_ROTATE)
-static const bool ROTATE180 = true;
-#else
-static const bool ROTATE180 = false;
-#endif
 
 static const unsigned WIDTH = 128U;
 static const unsigned PAGES = 8U;           // 64 rows / 8
@@ -39,6 +34,7 @@ static DisplayInfo   s_overlay;
 static bool          s_overlayOn = false;
 static int64_t       s_overlayUntil = 0;     // 0 = until cleared
 static uint32_t      s_sequence = 1U;        // bumped by every change
+static bool          s_rotate = false;       // wanted orientation; the task sends it to the panel
 
 static uint8_t       s_frame[PAGES][WIDTH];
 
@@ -123,7 +119,15 @@ static bool render(const DisplayInfo& info)
 	return flush();
 }
 
-static bool panelInit()
+// Segment remap and COM scan direction: normal (A1 C8) or turned 180 degrees (A0 C0). The frame buffer is redrawn after this.
+static bool panelOrientation(bool rotate180)
+{
+	static const uint8_t NORMAL[]  = {0xA1, 0xC8};
+	static const uint8_t ROTATED[] = {0xA0, 0xC0};
+	return sendCommands(rotate180 ? ROTATED : NORMAL, 2U);
+}
+
+static bool panelInit(bool rotate180)
 {
 	static const uint8_t COMMON[] = {
 		0xAE, 0xD5, 0x80, 0xA8, 0x3F, 0xD3, 0x00, 0x40,
@@ -132,7 +136,6 @@ static bool panelInit()
 	};
 	static const uint8_t PUMP_SSD1306[] = {0x8D, 0x14};
 	static const uint8_t PUMP_SH1106[]  = {0xAD, 0x8B};
-	static const uint8_t ROTATE[]       = {0xC0, 0xA0};
 	static const uint8_t ON[]           = {0xAF};
 
 	if (::i2c_master_probe(s_bus, CONFIG_BRIDGE_DISPLAY_ADDRESS, 20) != ESP_OK)
@@ -141,7 +144,7 @@ static bool panelInit()
 		return false;
 	if (!sendCommands(SH1106 ? PUMP_SH1106 : PUMP_SSD1306, 2U))
 		return false;
-	if (ROTATE180 && !sendCommands(ROTATE, sizeof(ROTATE)))
+	if (!panelOrientation(rotate180))
 		return false;
 
 	::memset(s_frame, 0x00U, sizeof(s_frame));
@@ -156,6 +159,7 @@ static void displayTask(void*)
 	bool     warned = false;
 	int64_t  nextProbe = 0;
 	uint32_t shown = 0U;
+	bool     rotated = false;   // what the panel was last told
 
 	for (;;) {
 		const int64_t now = ::esp_timer_get_time();
@@ -163,7 +167,10 @@ static void displayTask(void*)
 		// The panel is optional and may be plugged in later: look for it every 5 s until it answers.
 		if (!present) {
 			if (now >= nextProbe) {
-				present = panelInit();
+				::taskENTER_CRITICAL(&s_lock);
+				rotated = s_rotate;
+				::taskEXIT_CRITICAL(&s_lock);
+				present = panelInit(rotated);
 				if (present) {
 					ESP_LOGI(TAG, "OLED found at 0x%02X", CONFIG_BRIDGE_DISPLAY_ADDRESS);
 					shown = 0U;
@@ -182,6 +189,7 @@ static void displayTask(void*)
 
 		DisplayInfo info;
 		uint32_t sequence;
+		bool rotate;
 		::taskENTER_CRITICAL(&s_lock);
 		if (s_overlayOn && s_overlayUntil != 0 && now >= s_overlayUntil) {
 			s_overlayOn = false;
@@ -189,7 +197,21 @@ static void displayTask(void*)
 		}
 		info = s_overlayOn ? s_overlay : s_info;
 		sequence = s_sequence;
+		rotate = s_rotate;
 		::taskEXIT_CRITICAL(&s_lock);
+
+		if (rotate != rotated) {
+			if (panelOrientation(rotate)) {
+				rotated = rotate;
+				shown = 0U;   // redraw the screen the new way up
+			} else {
+				ESP_LOGW(TAG, "OLED stopped answering");
+				present = false;
+				warned = false;
+				nextProbe = now + 1000000;
+				continue;
+			}
+		}
 
 		if (sequence != shown) {
 			if (render(info)) {
@@ -206,8 +228,10 @@ static void displayTask(void*)
 	}
 }
 
-bool displayInit()
+bool displayInit(bool rotate180)
 {
+	s_rotate = rotate180;
+
 	i2c_master_bus_config_t bus = {};
 	bus.i2c_port = I2C_NUM_0;
 	bus.sda_io_num = (gpio_num_t)CONFIG_BRIDGE_DISPLAY_SDA_GPIO;
@@ -253,6 +277,13 @@ void displayOverlay(const DisplayInfo& info, uint32_t timeoutMs)
 	::taskEXIT_CRITICAL(&s_lock);
 }
 
+void displaySetRotate(bool rotate180)
+{
+	::taskENTER_CRITICAL(&s_lock);
+	s_rotate = rotate180;
+	::taskEXIT_CRITICAL(&s_lock);
+}
+
 void displayOverlayClear()
 {
 	::taskENTER_CRITICAL(&s_lock);
@@ -265,7 +296,8 @@ void displayOverlayClear()
 
 #else
 
-bool displayInit() { return false; }
+bool displayInit(bool) { return false; }
+void displaySetRotate(bool) {}
 void displayUpdate(const DisplayInfo&) {}
 void displayOverlay(const DisplayInfo&, uint32_t) {}
 void displayOverlayClear() {}

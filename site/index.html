@@ -93,6 +93,15 @@
         <label class="col-sm-4 col-form-label" for="s-name">Bluetooth name</label>
         <div class="col-sm-8"><input id="s-name" class="form-control" maxlength="20" placeholder="ESP32-S3-BRIDGE"></div>
       </div>
+      <div class="row mb-3 align-items-center">
+        <label class="col-sm-4 col-form-label" for="s-rotate">OLED rotation</label>
+        <div class="col-sm-8">
+          <select id="s-rotate" class="form-select">
+            <option value="0">Normal</option>
+            <option value="180">Upside down (180&deg;)</option>
+          </select>
+        </div>
+      </div>
 
       <div class="d-flex flex-wrap gap-2 mb-4">
         <button id="set-apply" class="btn btn-primary">Apply</button>

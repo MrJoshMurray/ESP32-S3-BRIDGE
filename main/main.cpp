@@ -31,7 +31,7 @@ extern "C" void app_main(void)
 
 	settingsInit();
 
-	displayInit();
+	displayInit(settings().displayRotate);
 	{
 		DisplayInfo splash = displayBlank();
 		::snprintf(splash.lines[2], sizeof(splash.lines[2]), "ESP32-S3 MMDVM_HS");
