@@ -16,6 +16,7 @@ struct Settings {
 	uint32_t    blePasskey;
 	BleSecurity bleSecurity;
 	char        bleName[SETTINGS_NAME_MAX + 1U];
+	bool        displayRotate;   // turn the OLED picture upside down (180 degrees)
 };
 
 // Call once, after nvs_flash_init().
@@ -32,4 +33,4 @@ void settingsFactory();
 // Prints one setting as text; false if there is no such key.
 bool settingsGet(const char* key, char* output, unsigned length);
 
-const char* settingsKeys();   // "baud passkey pairing name"
+const char* settingsKeys();   // "baud passkey pairing name rotate"

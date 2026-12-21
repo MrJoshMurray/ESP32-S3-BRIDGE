@@ -1,10 +1,10 @@
 // The bridge's settings console (see ConfigConsole.cpp): plain text lines on the same serial port as the modem traffic.
 
-export const KEYS = ["baud", "passkey", "pairing", "name"];
+export const KEYS = ["baud", "passkey", "pairing", "name", "rotate"];
 
 /** "baud=9600" -> ["baud", "9600"]; anything else (the console echoes what we type) -> null. */
 export function parseLine(line) {
-  const match = /^(baud|passkey|pairing|name)=(.*)$/.exec(line.trim());
+  const match = /^(baud|passkey|pairing|name|rotate)=(.*)$/.exec(line.trim());
   return match ? [match[1], match[2]] : null;
 }
 
@@ -21,6 +21,8 @@ export function validate(key, value) {
       return ["fixed", "random", "none"].includes(value) ? null : "Pairing must be fixed, random or none";
     case "name":
       return /^[A-Za-z0-9._-]{1,20}$/.test(value) ? null : "Name must be 1 to 20 letters, digits, - _ or .";
+    case "rotate":
+      return ["0", "180"].includes(value) ? null : "Rotate must be 0 or 180";
     default:
       return "Unknown setting";
   }
@@ -47,7 +49,7 @@ export async function run(link, command, done, timeoutMs = 2500) {
   }
 }
 
-/** Read all four settings. */
+/** Read all the settings. */
 export async function readAll(link) {
   const values = {};
   const { complete } = await run(link, "get", (line) => {

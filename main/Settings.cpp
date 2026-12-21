@@ -41,6 +41,12 @@ static void defaults(Settings& s)
 #else
 	::snprintf(s.bleName, sizeof(s.bleName), "ESP32-S3-BRIDGE");
 #endif
+
+#if defined(CONFIG_BRIDGE_DISPLAY_ROTATE)
+	s.displayRotate = true;
+#else
+	s.displayRotate = false;
+#endif
 }
 
 static const char* securityText(BleSecurity security)
@@ -111,6 +117,8 @@ void settingsInit()
 		s_settings.blePasskey = number;
 	if (::nvs_get_u32(handle, "pairing", &number) == ESP_OK && number <= uint32_t(BleSecurity::NONE))
 		s_settings.bleSecurity = BleSecurity(number);
+	if (::nvs_get_u32(handle, "rotate", &number) == ESP_OK && (number == 0U || number == 180U))
+		s_settings.displayRotate = number == 180U;
 
 	char name[SETTINGS_NAME_MAX + 1U];
 	size_t size = sizeof(name);
@@ -127,7 +135,7 @@ const Settings& settings()
 
 const char* settingsKeys()
 {
-	return "baud passkey pairing name";
+	return "baud passkey pairing name rotate";
 }
 
 bool settingsGet(const char* key, char* output, unsigned length)
@@ -140,6 +148,8 @@ bool settingsGet(const char* key, char* output, unsigned length)
 		::snprintf(output, length, "%s", securityText(s_settings.bleSecurity));
 	else if (::strcmp(key, "name") == 0)
 		::snprintf(output, length, "%s", s_settings.bleName);
+	else if (::strcmp(key, "rotate") == 0)
+		::snprintf(output, length, "%u", s_settings.displayRotate ? 180U : 0U);
 	else
 		return false;
 	return true;
@@ -185,6 +195,14 @@ const char* settingsSet(const char* key, const char* value)
 			return "name must be 1 to 20 letters, digits, - _ or .";
 		::snprintf(s_settings.bleName, sizeof(s_settings.bleName), "%s", value);
 		store("name", 0U, value);
+		return nullptr;
+	}
+
+	if (::strcmp(key, "rotate") == 0) {
+		if (!parseNumber(value, number) || (number != 0U && number != 180U))
+			return "rotate must be 0 or 180";
+		s_settings.displayRotate = number == 180U;
+		store("rotate", number, nullptr);
 		return nullptr;
 	}
 

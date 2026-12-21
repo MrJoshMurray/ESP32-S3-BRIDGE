@@ -74,7 +74,7 @@ menu "ESP32-S3-BRIDGE"
             default n
             depends on BRIDGE_DISPLAY_ENABLE
         config BRIDGE_DISPLAY_ROTATE
-            bool "Rotate 180 degrees"
+            bool "Rotate 180 degrees (default; the rotate setting changes it)"
             default n
             depends on BRIDGE_DISPLAY_ENABLE
         config BRIDGE_DISPLAY_SDA_GPIO

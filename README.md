@@ -55,10 +55,10 @@ Bluetooth). Type `help`.
 | Command | |
 |---|---|
 | `get [setting]` | show settings |
-| `set <setting> <value>` | `baud`, `passkey` (6 digits), `pairing` (`fixed`/`random`/`none`), `name` |
+| `set <setting> <value>` | `baud`, `passkey` (6 digits), `pairing` (`fixed`/`random`/`none`), `name`, `rotate` (`0`/`180`) |
 | `clearbonds` | forget paired Bluetooth clients |
 | `factory` | restore the defaults |
-| `reboot` | applies `passkey`, `pairing` and `name`; `baud` is immediate |
+| `reboot` | applies `passkey`, `pairing` and `name`; `baud` and `rotate` are immediate |
 
 Settings live in NVS and override the menuconfig defaults.
 

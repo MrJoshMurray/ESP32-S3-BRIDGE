@@ -1,5 +1,6 @@
 #include "ConfigConsole.h"
 #include "BleLink.h"
+#include "Display.h"
 #include "Settings.h"
 #include "UsbLink.h"
 #include "Version.h"
@@ -94,10 +95,10 @@ static void command(Link link, char* line)
 	if (::strcmp(cmd, "help") == 0 || ::strcmp(cmd, "?") == 0) {
 		reply(link, "get [setting]");
 		reply(link, "set <setting> <value>   settings: %s", settingsKeys());
-		reply(link, "  baud 1200-2000000 | passkey 6 digits | pairing fixed/random/none | name text");
+		reply(link, "  baud 1200-2000000 | passkey 6 digits | pairing fixed/random/none | name text | rotate 0/180");
 		reply(link, "clearbonds   forget every paired Bluetooth client");
 		reply(link, "factory      back to the built-in defaults");
-		reply(link, "reboot       needed for passkey, pairing and name; baud applies at once");
+		reply(link, "reboot       needed for passkey, pairing and name; baud and rotate apply at once");
 		reply(link, "version");
 	} else if (::strcmp(cmd, "version") == 0) {
 		reply(link, "ESP32-S3-BRIDGE v%s", BRIDGE_VERSION_STRING);
@@ -107,6 +108,7 @@ static void command(Link link, char* line)
 			showSetting(link, "passkey");
 			showSetting(link, "pairing");
 			showSetting(link, "name");
+			showSetting(link, "rotate");
 		} else {
 			char value[SETTINGS_NAME_MAX + 8U];
 			if (settingsGet(words[1], value, sizeof(value)))
@@ -127,6 +129,9 @@ static void command(Link link, char* line)
 		if (::strcmp(words[1], "baud") == 0) {
 			bridgeSetModemBaud(settings().modemBaud);
 			reply(link, "ok");
+		} else if (::strcmp(words[1], "rotate") == 0) {
+			displaySetRotate(settings().displayRotate);
+			reply(link, "ok");
 		} else {
 			reply(link, "ok (reboot to apply)");
 		}
@@ -136,6 +141,7 @@ static void command(Link link, char* line)
 	} else if (::strcmp(cmd, "factory") == 0) {
 		settingsFactory();
 		bridgeSetModemBaud(settings().modemBaud);
+		displaySetRotate(settings().displayRotate);
 		reply(link, "ok (reboot to apply)");
 	} else if (::strcmp(cmd, "reboot") == 0) {
 		reply(link, "rebooting");
